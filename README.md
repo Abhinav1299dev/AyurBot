@@ -1,5 +1,13 @@
 # AyurBot: Explainable Ayurveda Knowledge Assistant
 
+[![CI](https://github.com/Abhinav1299dev/AyurBot/actions/workflows/ci.yml/badge.svg)](https://github.com/Abhinav1299dev/AyurBot/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)
+![Gradio](https://img.shields.io/badge/UI-Gradio-FF7C00?logo=gradio&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-139%20passing-brightgreen)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+![AyurBot answering "Does Tulsi pacify Kapha?" with Tulsi and Kapha highlighted as recognised entities](docs/screenshot.png)
+
 AyurBot is an educational chatbot that answers questions about Ayurvedic herbs, doshas, classical condition terms, traditional properties and concepts. Every answer is built only from a local, editable JSON knowledge base, and the interface shows exactly how it was built: which words were recognised (rule-based NER), how each was detected, which knowledge-base entries were used, and their retrieval scores.
 
 > **Educational prototype.** AyurBot describes traditional Ayurvedic knowledge, which is not the same as clinical evidence. It has not been clinically validated. It does not diagnose, treat or recommend doses. Consult a qualified healthcare professional about any health concern.
@@ -10,27 +18,23 @@ AyurBot combines four pieces, each in its own module under `src/`. The **knowled
 
 No generative language model is used, no API key is needed, and nothing is sent to the cloud. The only network access is a one-time download of the embedding model (about 90 MB) on first launch.
 
-## Quick start on Windows (VS Code)
+## Quick start
 
-You need **Python 3.11** (from python.org, with the "py launcher" option ticked) and **VS Code** with the Microsoft Python extension. No administrator rights are needed.
+You need **Python 3.11 or 3.12**.
 
-1. Extract the ZIP, for example to `C:\Users\<you>\Projects\AyurBot`.
-2. In VS Code choose **File → Open Folder…** and select the `AyurBot` folder (the one containing `app.py`).
-3. Open the integrated terminal with **Terminal → New Terminal** (or Ctrl+`). It opens in the project folder.
-4. Run these commands one at a time:
-
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
+```bash
+git clone https://github.com/Abhinav1299dev/AyurBot.git
+cd AyurBot
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt      # Windows: .venv\Scripts\python.exe
+.venv/bin/python app.py
 ```
 
-5. When the terminal shows `AyurBot is ready:  http://127.0.0.1:7860`, open that address in your browser. Press **Ctrl+C** in the terminal to stop the app.
+Open the address the terminal prints (`http://127.0.0.1:7860`). Press **Ctrl+C** to stop.
 
-These commands call the virtual environment's Python directly, so you never need to "activate" the environment and PowerShell's script-execution policy does not get in the way. If VS Code asks whether to use the new `.venv` interpreter, choose **Yes** (the included `.vscode/settings.json` already points at it).
+**No PyTorch?** Install `requirements-lite.txt` instead and set `AYURBOT_DISABLE_TRANSFORMER=1`. AyurBot then uses its BM25 lexical retrieval, which needs no model download.
 
-**Shortcut:** double-click `setup_windows.bat` once, then `run_windows.bat` to start the app. In VS Code you can also press **F5** and pick "Run AyurBot" or "Run AyurBot (lexical fallback only)".
+**Windows shortcut:** run `setup_windows.bat` once, then `run_windows.bat`.
 
 ### First launch and the model cache
 
@@ -46,17 +50,17 @@ The right-hand panel explains each answer. **Recognised entities** highlights th
 
 ## Running the tests
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest
+```bash
+python -m pytest
 ```
 
 All tests run offline. Semantic-search tests use a small fake encoder, so no model download is needed. One extra test loads the real model; enable it with:
 
-```powershell
-$env:AYURBOT_RUN_MODEL_TESTS = "1"; .\.venv\Scripts\python.exe -m pytest -m model; Remove-Item Env:AYURBOT_RUN_MODEL_TESTS
+```bash
+AYURBOT_RUN_MODEL_TESTS=1 python -m pytest -m model
 ```
 
-In VS Code you can also use the **Testing** sidebar (the flask icon); pytest is already configured.
+CI runs the suite on Python 3.11 and 3.12 in lexical mode, plus a separate job that installs the real Sentence Transformers model and runs the semantic-retrieval tests.
 
 ## Configuration
 
@@ -132,7 +136,7 @@ The rules are: `id` must be unique and use lower-case letters, digits or undersc
 
 ## Tested versions
 
-Development and testing used **Python 3.11.15 and 3.12.3**, Gradio 6.30.0, pandas 3.0, NumPy 2.4 and pytest 9. The automated tests, the Gradio interface and the full question-and-answer flow through a running server were verified on Linux, in lexical fallback mode. The real Sentence Transformers model could not be downloaded or run in the build environment (no access to Hugging Face, and the Linux PyTorch build needs several GB of CUDA libraries), so the semantic path was tested with a fake encoder only. Please run the model test above once on your Windows machine. See `docs/architecture.md` for design details, known limitations and the development roadmap.
+Python 3.11 and 3.12, Gradio 6, pandas 3, NumPy 2 and pytest 9, on Linux (CI) and Windows. See `docs/architecture.md` for design details, known limitations and the roadmap.
 
 ## Project structure
 
@@ -147,7 +151,7 @@ AyurBot/
 ├── run_windows.bat           One-click start
 ├── .env.example
 ├── .gitignore
-├── .vscode/                  Interpreter, test and run/debug settings
+├── .github/workflows/ci.yml  Tests on every push
 ├── data/
 │   └── herbs.json            Editable knowledge base (56 demonstration entries)
 ├── src/

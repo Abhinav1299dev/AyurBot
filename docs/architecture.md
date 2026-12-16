@@ -55,32 +55,14 @@ All 56 entries are marked `"data_status": "demonstration"`. Their `source` field
 
 Rule-based NER only knows terms in the knowledge base; it does not handle misspellings ("Ashwaganda"), transliterations that aren't listed, or context (it cannot tell whether "Amrita" refers to Guduchi or is someone's name). The lexical fallback understands words, not meaning, so paraphrases without shared vocabulary may not match. Semantic scores from `all-MiniLM-L6-v2` are tuned for English; the 0.30 threshold is a reasonable starting point but has not been calibrated on a labelled evaluation set, and Hindi or Sanskrit queries in Devanagari rely mostly on NER. Answers are templates, so they read consistently but are not conversational, and the bot has no memory of earlier turns beyond what is displayed. Safety detection uses keyword patterns, which can miss unusual phrasings or flag harmless ones. The knowledge base is small, demonstration-grade and unreviewed by an Ayurveda expert or clinician. None of this has been clinically validated.
 
-## Roadmap and delivery plan
+## Roadmap
 
-The plan below separates the ideal solution from a minimum viable version and gives realistic timelines for the current team: one full-stack engineer, one backend and cloud engineer, and one frontend engineer and graphic designer, all partially allocated to other projects. The estimates assume about 40% of each person's time (roughly 2 days per week each, 6 person-days per week in total) and include code review, testing, bug fixing and deployment work, which typically take 30 to 40% of the effort.
+This repository is a working prototype: a validated JSON knowledge base, rule-based NER, semantic search with a lexical fallback, template answers with safety notices, an explainable Gradio interface, a 20-question demonstration evaluation and an offline test suite run in CI. The next steps, roughly in priority order:
 
-### Ideal solution
-
-The ideal production system would keep today's explainable pipeline and add: an expert-reviewed knowledge base with real citations and a review workflow (draft, reviewed, approved), stored in a database with an admin editing interface and version history; a trained or fine-tuned NER model (for example spaCy or a small transformer) used alongside the dictionary rules, with fuzzy matching for misspellings and a labelled evaluation set reporting precision, recall and F1; hybrid retrieval (BM25 and embeddings combined, then a cross-encoder re-ranker) with thresholds calibrated on a labelled relevance set, a multilingual embedding model for Hindi and Sanskrit, and a persistent embedding cache keyed by model revision and file hash; optional retrieval-augmented generation with a local or hosted LLM that is constrained to cite retrieved entries, with automated checks that every claim is grounded; a trained safety classifier in addition to the patterns, plus red-team test sets; a FastAPI backend separate from the UI, authentication, rate limiting, structured logging, metrics and error tracking; CI on every pull request (lint, type checks, unit tests, a model integration test, dependency vulnerability scanning) and containerised deployment with staging and production environments; and accessibility (WCAG 2.2 AA) and usability testing with real users.
-
-### Minimum viable implementation
-
-This repository is the minimum viable implementation for demonstration and coursework: validated JSON knowledge base, rule-based NER, semantic search with a lexical fallback, template answers with safety notices, an explainable Gradio interface, and an offline test suite. The smallest worthwhile next step is adding CI (GitHub Actions running pytest on Windows and Linux) and a 50 to 100 question labelled evaluation set, because every later improvement needs a way to measure whether it helped.
-
-### Responsibilities without specialist roles
-
-Several roles the ideal solution needs don't exist on this team, so their work has to be absorbed. **QA:** each engineer writes tests for their own changes, and the evaluation set is run in CI; this adds about 20% to feature estimates. **DevOps and SRE:** the backend and cloud engineer owns CI, deployment, monitoring and backups. **Security:** the backend engineer runs dependency scanning and a threat-model review before any public deployment. **Product management:** the full-stack engineer owns the backlog and priorities. **Data engineering and domain review:** knowledge-base curation needs a qualified Ayurveda practitioner and a clinician to review entries; this cannot be absorbed by engineers and is the most important external dependency. The risk is that this extra work competes with feature time, so the timelines below already include it.
-
-### Realistic timeline for the current team
-
-| Phase | Scope | Main owners | Realistic duration |
-|---|---|---|---|
-| 0. Stabilise | CI on Windows and Linux, evaluation set (50 to 100 questions), threshold calibration, bug fixes from first user feedback | Backend + full-stack | 2 to 3 weeks |
-| 1. Better recognition | Fuzzy matching for misspellings, more transliterations, NER precision/recall report | Full-stack | 3 to 4 weeks |
-| 2. Content | Expand to about 50 herbs with real citations and expert review; review status workflow in the JSON | Full-stack + external reviewer | 6 to 10 weeks (reviewer availability is the bottleneck) |
-| 3. Retrieval quality | Hybrid BM25 + embedding ranking, cross-encoder re-ranking, multilingual model, persistent embedding cache | Backend | 4 to 6 weeks |
-| 4. UI and accessibility | Accessibility audit and fixes, entry detail views, mobile polish, user testing with 5 to 8 people | Frontend/designer | 3 to 4 weeks (parallel with phase 3) |
-| 5. Production readiness | FastAPI backend, authentication, rate limiting, logging and monitoring, containerised staging and production | Backend + full-stack | 6 to 8 weeks |
-| 6. Optional grounded LLM | Constrained RAG answers with citation checking, behind a feature flag | Full-stack + backend | 6 to 8 weeks |
-
-Phases 0 to 4 take roughly 4 to 6 months with parallel work; adding phases 5 and 6 brings a production-ready system to roughly 9 to 12 months. A production deployment that gives health information to the public should also include a legal and regulatory review, which is outside these estimates.
+1. **Measure before changing.** Grow the built-in evaluation to 50 to 100 labelled questions, calibrate the semantic and lexical thresholds on it, run it in CI, and add a Windows job to the CI matrix.
+2. **Better recognition.** Fuzzy matching for misspellings, more transliterations, a small trained NER model (for example spaCy) used alongside the dictionary rules, and a precision/recall report for NER on a labelled set.
+3. **Content.** More herbs with real citations, reviewed by a qualified Ayurveda practitioner and a clinician, with a review status (draft, reviewed, approved) on each entry. This depends on outside reviewers and cannot be done by engineering alone.
+4. **Retrieval quality.** Hybrid BM25 plus embedding ranking, a cross-encoder re-ranker, a multilingual embedding model for Hindi and Sanskrit, and a persistent embedding cache keyed by model revision and file hash once the knowledge base grows past a few thousand entries.
+5. **UI and accessibility.** An accessibility audit against WCAG 2.2 AA and usability testing with real users.
+6. **Production readiness.** A separate API backend, authentication, rate limiting, structured logging, metrics, dependency vulnerability scanning and containerised deployment, plus a trained safety classifier alongside the keyword patterns, tested against red-team question sets. A public deployment that gives health information would also need a legal and regulatory review.
+7. **Optional grounded generation.** Retrieval-augmented answers from a language model, constrained to cite the retrieved entries, with automated checks that every claim is grounded, behind a feature flag.

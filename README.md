@@ -40,13 +40,21 @@ Open the address the terminal prints (`http://127.0.0.1:7860`). Press **Ctrl+C**
 
 On the first launch, AyurBot downloads `all-MiniLM-L6-v2` from Hugging Face (about 90 MB) into your user cache (`C:\Users\<you>\.cache\huggingface`). Later launches load it from that cache without downloading it again: AyurBot always tries the local cache first and only goes online if the model is missing. Startup with a cached model normally takes 5 to 20 seconds on a laptop CPU, most of it importing PyTorch.
 
-If the download fails (no internet, firewall, proxy), AyurBot does not crash. It logs the reason, switches to **lexical fallback mode**, and the **System status** tab in the UI says so. It does not retry the failed model on each question.
+If the download fails (no internet, firewall, proxy), AyurBot does not crash. It logs the reason, switches to **lexical fallback mode**, and the status panel in the UI says so. It does not retry the failed model on each question.
 
 ## Using AyurBot
 
 Type a question and press **Enter** (Shift+Enter adds a new line), or click an example. Good questions name herbs (Tulsi, Haridra, Ashwagandha, Brahmi, Guduchi, Neem, or synonyms such as Giloy, Holy Basil, Turmeric, or botanical names such as *Withania somnifera*), doshas, classical terms (Kasa, Jwara, Kushtha), English glosses (cough, fever, skin disease), properties (Medhya, Rasayana, Ushna) or concepts (Agni, Prakriti, Ama). Devanagari (तुलसी, वात) and diacritics (Tulasī, Vāta) work too.
 
-The right-hand panel explains each answer. **Recognised entities** highlights the words NER found, colour-coded with a legend. The **Entities** tab is the NER audit trail: original text, category, canonical entry, character offsets, detection method (for example "Exact dictionary match (synonym)") and a plain-language explanation. The **Evidence** tab lists the entries used, why each was selected, and its retrieval score. Scores are relevance indicators (how closely an entry matches your wording or meaning), not measures of medical accuracy. The **System status** tab shows the retrieval mode, model state, knowledge-base size and timing.
+The right-hand panel explains each answer. **Recognised entities** highlights the words NER found, colour-coded with a legend. The **Entities** tab is the NER audit trail: original text, category, canonical entry, character offsets, detection method (for example "Exact dictionary match (synonym)") and a plain-language explanation. The **Evidence** tab lists the entries used, why each was selected, and its retrieval score. Scores are relevance indicators (how closely an entry matches your wording or meaning), not measures of medical accuracy. The **Status** tab shows the retrieval mode, model state, knowledge-base size and timing.
+
+The left-hand menu has five other screens:
+
+- **Welcome**: what the app does and how an answer is built.
+- **Herb Explorer**: pick a herb to see its full profile, plus a side-by-side table of every herb's traditional properties and dosha associations.
+- **Dosha Guide**: the three doshas, their elements and functions, and the herbs the knowledge base records as pacifying or possibly aggravating each.
+- **Knowledge Base & System**: browse and filter every entry, run NER over any pasted passage (with the same audit trail), and see the full system status.
+- **Performance Evaluation**: runs 20 hand-labelled questions through the live pipeline and reports NER precision, recall and F1 per category, retrieval Hit@1, Hit@3 and MRR, whether the answer focuses on the right entry, whether off-topic questions are declined, and response time. It is a small demonstration set for checking the prototype, not a benchmark, and it does not measure medical correctness.
 
 ## Running the tests
 
@@ -69,7 +77,9 @@ All settings have safe defaults. To change one, copy `.env.example` to `.env` an
 | Variable | Default | Purpose |
 |---|---|---|
 | `AYURBOT_PORT` | `7860` | Web server port. If busy, the next free port is used. |
+| `AYURBOT_PORT_SEARCH_RANGE` | `10` | How many ports to try, starting at `AYURBOT_PORT` (1 to 100). |
 | `AYURBOT_HOST` | `127.0.0.1` | Use `0.0.0.0` only if you want other devices on your network to connect. |
+| `AYURBOT_OPEN_BROWSER` | `false` | `true` opens the app in your browser on startup. |
 | `AYURBOT_KB_PATH` | `data/herbs.json` | Knowledge base file (relative to the project folder). |
 | `AYURBOT_DISABLE_TRANSFORMER` | `false` | `true` runs lexical search only (no PyTorch import, fastest startup). |
 | `AYURBOT_OFFLINE` | `false` | `true` never goes online; the model must already be cached. |
@@ -81,6 +91,7 @@ All settings have safe defaults. To change one, copy `.env.example` to `.env` an
 | `AYURBOT_MIN_LEXICAL_SCORE` | `0.25` | Query-coverage cut-off for lexical results. |
 | `AYURBOT_MAX_QUERY_CHARS` | `1000` | Longest question accepted. |
 | `AYURBOT_MAX_HISTORY_MESSAGES` | `40` | Chat messages kept per session (older ones are dropped). |
+| `AYURBOT_CONCURRENCY_LIMIT` | `4` | Questions answered at the same time (1 to 32); others wait in a queue. |
 
 To set a variable just for one run in PowerShell: `$env:AYURBOT_PORT = "7900"; .\.venv\Scripts\python.exe app.py`.
 
@@ -122,7 +133,7 @@ The rules are: `id` must be unique and use lower-case letters, digits or undersc
 
 **PowerShell blocks `Activate.ps1`.** You don't need to activate the environment; use `.\.venv\Scripts\python.exe …` as shown. If you prefer activating, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once (no admin needed), or use Command Prompt and `.venv\Scripts\activate.bat`.
 
-**`pip install` fails or is very slow.** Upgrade pip first (step 2). Check that you are on 64-bit Python 3.11 (`.\.venv\Scripts\python.exe -c "import struct; print(struct.calcsize('P')*8)"` should print 64), because PyTorch has no 32-bit Windows wheels. Behind a proxy, add `--proxy http://user:pass@host:port`. If PyTorch still won't install, use the lite install below.
+**`pip install` fails or is very slow.** Upgrade pip first (`.\.venv\Scripts\python.exe -m pip install --upgrade pip`). Check that you are on 64-bit Python 3.11 (`.\.venv\Scripts\python.exe -c "import struct; print(struct.calcsize('P')*8)"` should print 64), because PyTorch has no 32-bit Windows wheels. Behind a proxy, add `--proxy http://user:pass@host:port`. If PyTorch still won't install, use the lite install described next.
 
 **Lite install without PyTorch.** `.\.venv\Scripts\python.exe -m pip install -r requirements-lite.txt`, then run with `$env:AYURBOT_DISABLE_TRANSFORMER = "1"; .\.venv\Scripts\python.exe app.py`. Everything works except semantic search; answers use BM25 lexical search and NER.
 
@@ -134,9 +145,20 @@ The rules are: `id` must be unique and use lower-case letters, digits or undersc
 
 **Strange characters in the terminal.** Older Windows consoles are not UTF-8. AyurBot never crashes on this, but you can run `chcp 65001` first for nicer output.
 
+## Limitations
+
+- The knowledge base is small (56 entries, 6 of them herbs), demonstration-grade and not reviewed by an Ayurveda expert or clinician. Entries cite no specific source edition or page.
+- NER is dictionary-based: it only knows terms in the knowledge base and does not handle misspellings ("Ashwaganda"), unlisted transliterations or context.
+- The 0.30 semantic-score threshold is a starting point, not calibrated on a labelled relevance set. Devanagari questions rely mostly on NER because the embedding model is English.
+- Answers are templates, so they are consistent but not conversational, and earlier turns are not used as context.
+- Safety notices come from keyword patterns. They can miss unusual phrasings or fire on harmless ones (for example "a cup" is treated as a quantity).
+- The built-in evaluation is 20 hand-written questions; it checks the pipeline's behaviour, not medical accuracy.
+
+[`docs/architecture.md`](docs/architecture.md) covers the design decisions, these limitations in more detail, and the roadmap.
+
 ## Tested versions
 
-Python 3.11 and 3.12, Gradio 6, pandas 3, NumPy 2 and pytest 9, on Linux (CI) and Windows. See `docs/architecture.md` for design details, known limitations and the roadmap.
+Python 3.11 and 3.12, Gradio 6, pandas 3, NumPy 2 and pytest 9, on Linux (CI) and Windows.
 
 ## Project structure
 
@@ -164,5 +186,6 @@ AyurBot/
 │   └── service.py            Builds everything once; never crashes on startup
 ├── tests/                    Offline test suite (pytest)
 └── docs/
-    └── architecture.md       Design, data flow, limitations, roadmap
+    ├── architecture.md       Design, data flow, limitations, roadmap
+    └── screenshot.png        Screenshot used in this README
 ```

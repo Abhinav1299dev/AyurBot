@@ -114,7 +114,7 @@ def test_query_time_error_falls_back_and_eventually_disables(kb, fake_factory, f
         raise RuntimeError("encode exploded")
 
     fake_encoder.encode = boom
-    for i in range(SemanticRetriever.MAX_QUERY_ERRORS):
+    for _ in range(SemanticRetriever.MAX_QUERY_ERRORS):
         out = engine.search("neem")
         assert out.mode == LEXICAL and "Semantic search failed" in out.note
     assert sem.status.state == "failed" and engine.mode == LEXICAL

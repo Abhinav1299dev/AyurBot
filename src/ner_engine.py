@@ -115,7 +115,7 @@ class NEREngine:
             if folded.strip():
                 grouped.setdefault(folded, []).append(term)
         self._compiled: list[_CompiledTerm] = []
-        for folded, terms in grouped.items():
+        for terms in grouped.values():
             terms.sort(key=lambda t: (LABEL_PRIORITY[t.label], KIND_PRIORITY.get(t.kind, 9)))
             self._compiled.append(_CompiledTerm(_term_regex(terms[0].surface), tuple(terms)))
         self.term_count = sum(len(c.terms) for c in self._compiled)

@@ -140,7 +140,7 @@ class KnowledgeBase:
         if not path.exists():
             raise KnowledgeBaseError(
                 f"Knowledge base file not found: {path}. "
-                "Check AYURBOT_KB_PATH or restore data/herbs.json from the project ZIP."
+                "Check AYURBOT_KB_PATH or restore data/herbs.json from the repository."
             )
         if not path.is_file():
             raise KnowledgeBaseError(f"Knowledge base path is not a file: {path}.")

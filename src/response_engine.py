@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from .knowledge_base import Entry, KnowledgeBase, herb_property_values, herb_use_ids
+from .knowledge_base import Entry, KnowledgeBase, herb_property_values
 from .ner_engine import Entity, NEREngine, highlight_spans
 from .retrieval_engine import RetrievalEngine, RetrievalResult
 from .text_utils import clean_user_text, fold

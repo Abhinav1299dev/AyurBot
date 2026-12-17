@@ -3,7 +3,7 @@
 [![CI](https://github.com/Abhinav1299dev/AyurBot/actions/workflows/ci.yml/badge.svg)](https://github.com/Abhinav1299dev/AyurBot/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)
 ![Gradio](https://img.shields.io/badge/UI-Gradio-FF7C00?logo=gradio&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-139%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-151%20passing-brightgreen)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ![AyurBot answering "Does Tulsi pacify Kapha?" with Tulsi and Kapha highlighted as recognised entities](docs/screenshot.png)
